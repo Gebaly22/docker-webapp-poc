@@ -2,86 +2,70 @@
 
 ## Overview
 
-This project demonstrates communication between a Node.js web application and a PostgreSQL database using Docker containers.
+This project demonstrates a Node.js web application connected to PostgreSQL using Docker containers. The database schema and sample data are initialized automatically from the SQL file on first startup, so a new clone can run without manually creating databases or tables.
 
 ## Technologies
 
 - Docker
+- Docker Compose
 - Node.js
 - Express.js
 - PostgreSQL
 
 ## Architecture
 
-```
+```text
 Browser
    |
    v
-Web Application (Docker Container)
-   |
-Docker Network
+Backend container (Express + Node.js)
    |
    v
-PostgreSQL (Docker Container)
+PostgreSQL container
 ```
 
 ## Features
 
-- Dockerized Node.js web application
+- Dockerized Node.js backend application
 - PostgreSQL running in a separate container
-- Docker bridge network for container communication
-- Employee data retrieved directly from PostgreSQL
+- Automatic database initialization from init.sql
+- Sample employee data loaded on first startup
+- Container health check for reliable startup
 
 ## How to Run
 
-### Build the application
+From the project root, start everything with:
 
 ```bash
-docker build -t dockerwebapp .
+docker compose up -d --build
 ```
 
-### Create the Docker network
+Once the containers are running, open:
 
-```bash
-docker network create employee-network
-```
-
-### Start PostgreSQL
-
-```bash
-docker run -d --name postgres-db \
---network employee-network \
--e POSTGRES_USER=admin \
--e POSTGRES_PASSWORD=password \
--e POSTGRES_DB=employeesdb \
--p 5432:5432 postgres
-```
-
-### Create the Employees table
-
-```sql
-CREATE TABLE Employees (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(100) NOT NULL
-);
-
-INSERT INTO Employees (name)
-VALUES
-('Ahmed'),
-('Sara'),
-('Mohamed');
-```
-
-### Start the web application
-
-```bash
-docker run -d --name web-app \
---network employee-network \
--p 3000:3000 dockerwebapp
-```
-
-Open:
-
-```
+```text
 http://localhost:3000
+```
+
+## Database Initialization
+
+The PostgreSQL container automatically runs [init.sql](init.sql) during first initialization. That script creates the Employees table and inserts sample data.
+
+## Useful Commands
+
+Stop the services:
+
+```bash
+docker compose down
+```
+
+Stop and remove the database volume to reset the database:
+
+```bash
+docker compose down -v
+```
+
+View running containers:
+
+```bash
+docker compose ps
 ```

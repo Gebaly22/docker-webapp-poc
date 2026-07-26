@@ -5,16 +5,33 @@ const app = express();
 const PORT = 3000;
 
 const client = new Client({
-    host: "postgres-db",
-    port: 5432,
-    user: "admin",
-    password: "password",
-    database: "employeesdb",
+    host: process.env.DB_HOST || "postgres",
+    port: Number(process.env.DB_PORT || 5432),
+    user: process.env.DB_USER || "admin",
+    password: process.env.DB_PASSWORD || "password",
+    database: process.env.DB_NAME || "employeesdb",
 });
 
-client.connect()
-    .then(() => console.log("Connected to PostgreSQL"))
-    .catch(err => console.error("Database connection error:", err));
+async function connectWithRetry() {
+    for (let attempt = 1; attempt <= 10; attempt++) {
+        try {
+            await client.connect();
+            console.log("Connected to PostgreSQL");
+            return;
+        } catch (err) {
+            console.error(`Database connection attempt ${attempt}/10 failed:`, err.message);
+            if (attempt === 10) {
+                throw err;
+            }
+            await new Promise(resolve => setTimeout(resolve, 3000));
+        }
+    }
+}
+
+connectWithRetry().catch(err => {
+    console.error("Database connection error after retries:", err);
+    process.exit(1);
+});
 
 app.get("/", async (req, res) => {
     try {
